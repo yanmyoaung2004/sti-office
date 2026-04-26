@@ -25,6 +25,9 @@ SECRET_KEY = 'django-insecure-zj40sv9o7f!mcm5p2*pk5i93!$qsd=@bzk(9xunp6*$5#svg%i
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
+# Append slash to URLs
+APPEND_SLASH = False
+
 ALLOWED_HOSTS = []
 
 
