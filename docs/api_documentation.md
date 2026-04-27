@@ -3,26 +3,41 @@
 This document provides an overview of all available API endpoints in the InnoIgniter Edu-Core ERP system.
 
 ## Base URL
-All API endpoints are prefixed with `/api/`.
+
+All API endpoints are prefixed with `/api/v1/`.
 
 ## Authentication
-The API uses Django REST Framework's authentication system. You can authenticate using:
+
+The API uses JWT (JSON Web Token) authentication. You can authenticate using:
+
 - Session authentication (via Django admin login)
-- Token authentication (via `TokenAuthentication`)
+- JWT authentication (via `JWTAuthentication`)
 
 Include the authentication token in the request header:
+
 ```
-Authorization: Token <your_token>
+Authorization: Bearer <your_jwt_token>
 ```
 
 ## Response Format
-All API responses are in JSON format.
+
+All API responses are in JSON format with a standardized structure:
+
+```json
+{
+  "status": "success|fail|error",
+  "code": "HTTP status code",
+  "message": "Response message",
+  "data": "Response data"
+}
+```
 
 ---
 
 ## 1. Users & Authentication
 
 ### User Model
+
 - `id` (string): User ID (U-XXXX)
 - `username` (string): Username
 - `email` (string): Email address
@@ -31,87 +46,181 @@ All API responses are in JSON format.
 - `role` (string): User role (admin, staff)
 - `department` (object): Department object
 - `is_active` (boolean): Active status
+- `date_joined` (datetime): Date user joined
 
 ### Endpoints
 
-#### GET /api/users/
-List all users.
-- **Permissions**: IsAuthenticated
-- **Query Parameters**:
-  - `role` (optional): Filter by role
-  - `department` (optional): Filter by department ID
+#### POST /api/v1/users/register/
 
-#### POST /api/users/
-Create a new user.
-- **Permissions**: IsAuthenticated
+Register a new user.
+
+- **Permissions**: AllowAny
 - **Request Body**:
   ```json
   {
     "username": "johndoe",
     "email": "john@example.com",
     "password": "securepassword",
+    "password_confirm": "securepassword",
     "first_name": "John",
     "last_name": "Doe",
-    "role": "staff",
-    "department_id": 1
+    "role": "admin"
+  }
+  ```
+- **Response**:
+  ```json
+  {
+    "access": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "refresh": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "user": {
+      "id": "US-001",
+      "username": "johndoe",
+      "email": "john@example.com",
+      "first_name": "John",
+      "last_name": "Doe",
+      "role": "admin",
+      "department": null,
+      "is_active": true,
+      "date_joined": "2026-04-27T03:03:32.964270Z"
+    },
+    "token_type": "Bearer"
   }
   ```
 
-#### GET /api/users/{id}/
-Retrieve a specific user.
-- **Permissions**: IsAuthenticated
+#### POST /api/v1/users/login/
 
-#### PUT /api/users/{id}/
-Update a user.
-- **Permissions**: IsAuthenticated
+Login with email and password.
 
-#### DELETE /api/users/{id}/
-Delete a user.
-- **Permissions**: IsAuthenticated
-
-#### POST /api/users/login/
-Login with username and password.
 - **Permissions**: AllowAny
 - **Request Body**:
   ```json
   {
-    "username": "johndoe",
+    "email": "john@example.com",
     "password": "securepassword"
   }
   ```
 - **Response**:
   ```json
   {
-    "id": "U-001",
+    "access": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "refresh": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "user": {
+      "id": "US-001",
+      "username": "johndoe",
+      "email": "john@example.com",
+      "first_name": "John",
+      "last_name": "Doe",
+      "role": "admin",
+      "department": null,
+      "is_active": true,
+      "date_joined": "2026-04-27T03:03:32.964270Z"
+    },
+    "token_type": "Bearer"
+  }
+  ```
+
+#### POST /api/v1/users/refresh/
+
+Refresh JWT access token.
+
+- **Permissions**: AllowAny
+- **Request Body**:
+  ```json
+  {
+    "refresh": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+  }
+  ```
+- **Response**:
+  ```json
+  {
+    "access": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "user": {
+      "id": "US-001",
+      "username": "johndoe",
+      "email": "john@example.com",
+      "first_name": "John",
+      "last_name": "Doe",
+      "role": "admin",
+      "department": null,
+      "is_active": true,
+      "date_joined": "2026-04-27T03:03:32.964270Z"
+    },
+    "token_type": "Bearer"
+  }
+  ```
+
+#### POST /api/v1/users/logout/
+
+Logout and blacklist refresh token.
+
+- **Permissions**: IsAuthenticated
+- **Request Body**:
+  ```json
+  {
+    "refresh": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+  }
+  ```
+- **Response**:
+  ```json
+  {
+    "message": "Successfully logged out"
+  }
+  ```
+
+#### GET /api/v1/users/me/
+
+Get current logged-in user details.
+
+- **Permissions**: IsAuthenticated
+- **Response**:
+  ```json
+  {
+    "id": "US-001",
     "username": "johndoe",
     "email": "john@example.com",
     "first_name": "John",
     "last_name": "Doe",
-    "role": "staff",
-    "department": 1
+    "role": "admin",
+    "department": null,
+    "is_active": true,
+    "date_joined": "2026-04-27T03:03:32.964270Z"
   }
   ```
 
-#### GET /api/users/me/
-Get current logged-in user details.
+#### GET /api/v1/users/
+
+List all users.
+
 - **Permissions**: IsAuthenticated
+- **Query Parameters**:
+  - `role` (optional): Filter by role
+  - `department` (optional): Filter by department ID
+
+## Response Format
+
+All API responses are in JSON format.
 
 ---
 
 ## 2. Departments
 
 ### Department Model
+
 - `id` (string): Department ID
 - `name` (string): Department name (Admin, HR, Finance, Exam, Planning)
 
 ### Endpoints
 
-#### GET /api/departments/
+#### GET /api/v1/departments/
+
 List all departments.
+
 - **Permissions**: IsAuthenticated
 
-#### POST /api/departments/
+#### POST /api/v1/departments/
+
 Create a new department.
+
 - **Permissions**: IsAuthenticated
 - **Request Body**:
   ```json
@@ -120,16 +229,22 @@ Create a new department.
   }
   ```
 
-#### GET /api/departments/{id}/
+#### GET /api/v1/departments/{id}/
+
 Retrieve a specific department.
+
 - **Permissions**: IsAuthenticated
 
-#### PUT /api/departments/{id}/
+#### PUT /api/v1/departments/{id}/
+
 Update a department.
+
 - **Permissions**: IsAuthenticated
 
-#### DELETE /api/departments/{id}/
+#### DELETE /api/v1/departments/{id}/
+
 Delete a department.
+
 - **Permissions**: IsAuthenticated
 
 ---
@@ -137,6 +252,7 @@ Delete a department.
 ## 3. Role Permissions
 
 ### RolePermission Model
+
 - `id` (string): Permission ID
 - `role` (string): Role (admin, staff)
 - `module` (string): Module name (student, finance, exam, etc.)
@@ -144,12 +260,16 @@ Delete a department.
 
 ### Endpoints
 
-#### GET /api/role-permissions/
+#### GET /api/v1/role-permissions/
+
 List all role permissions.
+
 - **Permissions**: IsAuthenticated
 
-#### POST /api/role-permissions/
+#### POST /api/v1/role-permissions/
+
 Create a new role permission.
+
 - **Permissions**: IsAuthenticated
 - **Request Body**:
   ```json
@@ -160,16 +280,22 @@ Create a new role permission.
   }
   ```
 
-#### GET /api/role-permissions/{id}/
+#### GET /api/v1/role-permissions/{id}/
+
 Retrieve a specific role permission.
+
 - **Permissions**: IsAuthenticated
 
-#### PUT /api/role-permissions/{id}/
+#### PUT /api/v1/role-permissions/{id}/
+
 Update a role permission.
+
 - **Permissions**: IsAuthenticated
 
-#### DELETE /api/role-permissions/{id}/
+#### DELETE /api/v1/role-permissions/{id}/
+
 Delete a role permission.
+
 - **Permissions**: IsAuthenticated
 
 ---
@@ -177,6 +303,7 @@ Delete a role permission.
 ## 4. CRM / Enquiries
 
 ### Enquiry Model
+
 - `id` (string): Enquiry ID
 - `name` (string): Enquirer name
 - `phone` (string): Phone number
@@ -189,15 +316,19 @@ Delete a role permission.
 
 ### Endpoints
 
-#### GET /api/enquiries/
+#### GET /api/v1/enquiries/
+
 List all enquiries.
+
 - **Permissions**: IsAuthenticated
 - **Query Parameters**:
   - `status` (optional): Filter by status
   - `major` (optional): Filter by major ID
 
-#### POST /api/enquiries/
+#### POST /api/v1/enquiries/
+
 Create a new enquiry.
+
 - **Permissions**: IsAuthenticated
 - **Request Body**:
   ```json
@@ -212,20 +343,28 @@ Create a new enquiry.
   }
   ```
 
-#### GET /api/enquiries/{id}/
+#### GET /api/v1/enquiries/{id}/
+
 Retrieve a specific enquiry.
+
 - **Permissions**: IsAuthenticated
 
-#### PUT /api/enquiries/{id}/
+#### PUT /api/v1/enquiries/{id}/
+
 Update an enquiry.
+
 - **Permissions**: IsAuthenticated
 
-#### DELETE /api/enquiries/{id}/
+#### DELETE /api/v1/enquiries/{id}/
+
 Delete an enquiry.
+
 - **Permissions**: IsAuthenticated
 
-#### POST /api/enquiries/{id}/convert_to_student/
+#### POST /api/v1/enquiries/{id}/convert_to_student/
+
 Convert an enquiry to a student and create enrollment.
+
 - **Permissions**: IsAuthenticated
 - **Request Body**:
   ```json
@@ -255,6 +394,7 @@ Convert an enquiry to a student and create enrollment.
 ## 5. Academics
 
 ### Major Model
+
 - `id` (string): Major ID (MAJ-)
 - `name` (string): Major name
 - `code` (string): Major code
@@ -262,6 +402,7 @@ Convert an enquiry to a student and create enrollment.
 - `duration_months` (integer): Duration in months
 
 ### Subject Model
+
 - `id` (string): Subject ID (SUB-)
 - `major` (object): Major object
 - `name` (string): Subject name
@@ -271,12 +412,16 @@ Convert an enquiry to a student and create enrollment.
 
 ### Endpoints
 
-#### GET /api/majors/
+#### GET /api/v1/majors/
+
 List all majors.
+
 - **Permissions**: IsAuthenticated
 
-#### POST /api/majors/
+#### POST /api/v1/majors/
+
 Create a new major.
+
 - **Permissions**: IsAuthenticated
 - **Request Body**:
   ```json
@@ -288,27 +433,37 @@ Create a new major.
   }
   ```
 
-#### GET /api/majors/{id}/
+#### GET /api/v1/majors/{id}/
+
 Retrieve a specific major.
+
 - **Permissions**: IsAuthenticated
 
-#### PUT /api/majors/{id}/
+#### PUT /api/v1/majors/{id}/
+
 Update a major.
+
 - **Permissions**: IsAuthenticated
 
-#### DELETE /api/majors/{id}/
+#### DELETE /api/v1/majors/{id}/
+
 Delete a major.
+
 - **Permissions**: IsAuthenticated
 
-#### GET /api/subjects/
+#### GET /api/v1/subjects/
+
 List all subjects.
+
 - **Permissions**: IsAuthenticated
 - **Query Parameters**:
   - `major` (optional): Filter by major ID
   - `semester` (optional): Filter by semester index
 
-#### POST /api/subjects/
+#### POST /api/v1/subjects/
+
 Create a new subject.
+
 - **Permissions**: IsAuthenticated
 - **Request Body**:
   ```json
@@ -321,16 +476,22 @@ Create a new subject.
   }
   ```
 
-#### GET /api/subjects/{id}/
+#### GET /api/v1/subjects/{id}/
+
 Retrieve a specific subject.
+
 - **Permissions**: IsAuthenticated
 
-#### PUT /api/subjects/{id}/
+#### PUT /api/v1/subjects/{id}/
+
 Update a subject.
+
 - **Permissions**: IsAuthenticated
 
-#### DELETE /api/subjects/{id}/
+#### DELETE /api/v1/subjects/{id}/
+
 Delete a subject.
+
 - **Permissions**: IsAuthenticated
 
 ---
@@ -338,6 +499,7 @@ Delete a subject.
 ## 6. Intake Management
 
 ### Intake Model
+
 - `id` (string): Intake ID (INT-)
 - `major` (object): Major object
 - `code` (string): Intake code (e.g., CS-2026-JAN)
@@ -347,6 +509,7 @@ Delete a subject.
 - `status` (string): Status (PLAN, OPEN, ACTIVE, CLOSED)
 
 ### AcademicEvent Model
+
 - `id` (string): Event ID
 - `intake` (object): Intake object
 - `event_type` (string): Type (LECTURE_START, EXAM, HOLIDAY)
@@ -355,15 +518,19 @@ Delete a subject.
 
 ### Endpoints
 
-#### GET /api/intakes/
+#### GET /api/v1/intakes/
+
 List all intakes.
+
 - **Permissions**: IsAuthenticated
 - **Query Parameters**:
   - `major` (optional): Filter by major ID
   - `status` (optional): Filter by status
 
-#### POST /api/intakes/
+#### POST /api/v1/intakes/
+
 Create a new intake.
+
 - **Permissions**: IsAuthenticated
 - **Request Body**:
   ```json
@@ -377,20 +544,28 @@ Create a new intake.
   }
   ```
 
-#### GET /api/intakes/{id}/
+#### GET /api/v1/intakes/{id}/
+
 Retrieve a specific intake.
+
 - **Permissions**: IsAuthenticated
 
-#### PUT /api/intakes/{id}/
+#### PUT /api/v1/intakes/{id}/
+
 Update an intake.
+
 - **Permissions**: IsAuthenticated
 
-#### DELETE /api/intakes/{id}/
+#### DELETE /api/v1/intakes/{id}/
+
 Delete an intake.
+
 - **Permissions**: IsAuthenticated
 
-#### POST /api/intakes/{id}/open_intake/
+#### POST /api/v1/intakes/{id}/open_intake/
+
 Open an intake (change status from PLAN to OPEN).
+
 - **Permissions**: IsAuthenticated
 - **Response**:
   ```json
@@ -399,8 +574,10 @@ Open an intake (change status from PLAN to OPEN).
   }
   ```
 
-#### POST /api/intakes/{id}/close_intake/
+#### POST /api/v1/intakes/{id}/close_intake/
+
 Close an intake (change status from OPEN to CLOSED).
+
 - **Permissions**: IsAuthenticated
 - **Response**:
   ```json
@@ -409,15 +586,19 @@ Close an intake (change status from OPEN to CLOSED).
   }
   ```
 
-#### GET /api/academic-events/
+#### GET /api/v1/academic-events/
+
 List all academic events.
+
 - **Permissions**: IsAuthenticated
 - **Query Parameters**:
   - `intake` (optional): Filter by intake ID
   - `event_type` (optional): Filter by event type
 
-#### POST /api/academic-events/
+#### POST /api/v1/academic-events/
+
 Create a new academic event.
+
 - **Permissions**: IsAuthenticated
 - **Request Body**:
   ```json
@@ -429,16 +610,22 @@ Create a new academic event.
   }
   ```
 
-#### GET /api/academic-events/{id}/
+#### GET /api/v1/academic-events/{id}/
+
 Retrieve a specific academic event.
+
 - **Permissions**: IsAuthenticated
 
-#### PUT /api/academic-events/{id}/
+#### PUT /api/v1/academic-events/{id}/
+
 Update an academic event.
+
 - **Permissions**: IsAuthenticated
 
-#### DELETE /api/academic-events/{id}/
+#### DELETE /api/v1/academic-events/{id}/
+
 Delete an academic event.
+
 - **Permissions**: IsAuthenticated
 
 ---
@@ -446,6 +633,7 @@ Delete an academic event.
 ## 7. Student Lifecycle
 
 ### Student Model
+
 - `id` (string): Student ID (STU-)
 - `full_name` (string): Full name
 - `nrc` (string): National Registration Card (unique)
@@ -455,6 +643,7 @@ Delete an academic event.
 - `parent_phone` (string): Parent phone
 
 ### Enrollment Model
+
 - `id` (string): Enrollment ID (ENR-)
 - `student` (object): Student object
 - `intake` (object): Intake object
@@ -462,6 +651,7 @@ Delete an academic event.
 - `status` (string): Status (REG, ACT, INT, DRP, GRD)
 
 ### EnrollmentSOPChecklist Model
+
 - `id` (string): Checklist ID (same as enrollment_id)
 - `enrollment` (object): Enrollment object
 - `contract_signed` (boolean): Contract signed
@@ -470,6 +660,7 @@ Delete an academic event.
 - `student_present` (boolean): Student present at enrollment
 
 ### StatusHistory Model
+
 - `id` (string): History ID
 - `enrollment` (object): Enrollment object
 - `old_status` (string): Previous status
@@ -481,12 +672,16 @@ Delete an academic event.
 
 ### Endpoints
 
-#### GET /api/students/
+#### GET /api/v1/students/
+
 List all students.
+
 - **Permissions**: IsAuthenticated
 
-#### POST /api/students/
+#### POST /api/v1/students/
+
 Create a new student.
+
 - **Permissions**: IsAuthenticated
 - **Request Body**:
   ```json
@@ -500,28 +695,38 @@ Create a new student.
   }
   ```
 
-#### GET /api/students/{id}/
+#### GET /api/v1/students/{id}/
+
 Retrieve a specific student.
+
 - **Permissions**: IsAuthenticated
 
-#### PUT /api/students/{id}/
+#### PUT /api/v1/students/{id}/
+
 Update a student.
+
 - **Permissions**: IsAuthenticated
 
-#### DELETE /api/students/{id}/
+#### DELETE /api/v1/students/{id}/
+
 Delete a student.
+
 - **Permissions**: IsAuthenticated
 
-#### GET /api/enrollments/
+#### GET /api/v1/enrollments/
+
 List all enrollments.
+
 - **Permissions**: IsAuthenticated
 - **Query Parameters**:
   - `student` (optional): Filter by student ID
   - `intake` (optional): Filter by intake ID
   - `status` (optional): Filter by status
 
-#### POST /api/enrollments/
+#### POST /api/v1/enrollments/
+
 Create a new enrollment.
+
 - **Permissions**: IsAuthenticated
 - **Request Body**:
   ```json
@@ -532,20 +737,28 @@ Create a new enrollment.
   ```
 - **Note**: Automatically creates EnrollmentSOPChecklist
 
-#### GET /api/enrollments/{id}/
+#### GET /api/v1/enrollments/{id}/
+
 Retrieve a specific enrollment.
+
 - **Permissions**: IsAuthenticated
 
-#### PUT /api/enrollments/{id}/
+#### PUT /api/v1/enrollments/{id}/
+
 Update an enrollment.
+
 - **Permissions**: IsAuthenticated
 
-#### DELETE /api/enrollments/{id}/
+#### DELETE /api/v1/enrollments/{id}/
+
 Delete an enrollment.
+
 - **Permissions**: IsAuthenticated
 
-#### POST /api/enrollments/{id}/activate/
+#### POST /api/v1/enrollments/{id}/activate/
+
 Activate enrollment after first tuition payment.
+
 - **Permissions**: IsAuthenticated
 - **Checks**: Semester 1 tuition invoice must be PAID
 - **Response**:
@@ -555,8 +768,10 @@ Activate enrollment after first tuition payment.
   }
   ```
 
-#### POST /api/enrollments/{id}/promote/
+#### POST /api/v1/enrollments/{id}/promote/
+
 Promote student to next semester.
+
 - **Permissions**: IsAuthenticated
 - **Checks**:
   - SOP checklist: contract_signed AND parent_present must be TRUE
@@ -568,8 +783,10 @@ Promote student to next semester.
   }
   ```
 
-#### POST /api/enrollments/{id}/interrupt/
+#### POST /api/v1/enrollments/{id}/interrupt/
+
 Interrupt enrollment.
+
 - **Permissions**: IsAuthenticated
 - **Request Body**:
   ```json
@@ -587,8 +804,10 @@ Interrupt enrollment.
   }
   ```
 
-#### POST /api/enrollments/{id}/dropout/
+#### POST /api/v1/enrollments/{id}/dropout/
+
 Drop enrollment permanently.
+
 - **Permissions**: IsAuthenticated
 - **Request Body**:
   ```json
@@ -606,8 +825,10 @@ Drop enrollment permanently.
   }
   ```
 
-#### POST /api/enrollments/{id}/rejoin/
+#### POST /api/v1/enrollments/{id}/rejoin/
+
 Rejoin after interruption.
+
 - **Permissions**: IsAuthenticated
 - **Checks**:
   - Enrollment status must be INT (Interrupted)
@@ -619,20 +840,28 @@ Rejoin after interruption.
   }
   ```
 
-#### GET /api/sop-checklists/
+#### GET /api/v1/sop-checklists/
+
 List all SOP checklists.
+
 - **Permissions**: IsAuthenticated
 
-#### GET /api/sop-checklists/{id}/
+#### GET /api/v1/sop-checklists/{id}/
+
 Retrieve a specific SOP checklist.
+
 - **Permissions**: IsAuthenticated
 
-#### PUT /api/sop-checklists/{id}/
+#### PUT /api/v1/sop-checklists/{id}/
+
 Update a SOP checklist.
+
 - **Permissions**: IsAuthenticated
 
-#### PATCH /api/sop-checklists/{id}/update_checklist/
+#### PATCH /api/v1/sop-checklists/{id}/update_checklist/
+
 Update specific fields in SOP checklist.
+
 - **Permissions**: IsAuthenticated
 - **Request Body** (partial update allowed):
   ```json
@@ -648,18 +877,24 @@ Update specific fields in SOP checklist.
   }
   ```
 
-#### DELETE /api/sop-checklists/{id}/
+#### DELETE /api/v1/sop-checklists/{id}/
+
 Delete a SOP checklist.
+
 - **Permissions**: IsAuthenticated
 
-#### GET /api/status-history/
+#### GET /api/v1/status-history/
+
 List all status history records.
+
 - **Permissions**: IsAuthenticated
 - **Query Parameters**:
   - `enrollment` (optional): Filter by enrollment ID
 
-#### GET /api/status-history/{id}/
+#### GET /api/v1/status-history/{id}/
+
 Retrieve a specific status history record.
+
 - **Permissions**: IsAuthenticated
 
 ---
@@ -667,6 +902,7 @@ Retrieve a specific status history record.
 ## 8. Finance System
 
 ### Invoice Model
+
 - `id` (string): Invoice ID (INV-)
 - `enrollment` (object): Enrollment object
 - `semester_index` (integer): Semester number
@@ -677,6 +913,7 @@ Retrieve a specific status history record.
 - `due_date` (date): Due date (optional)
 
 ### Payment Model
+
 - `id` (string): Payment ID (PAY-)
 - `invoice` (object): Invoice object
 - `amount` (decimal): Payment amount
@@ -687,8 +924,10 @@ Retrieve a specific status history record.
 
 ### Endpoints
 
-#### GET /api/invoices/
+#### GET /api/v1/invoices/
+
 List all invoices.
+
 - **Permissions**: IsAuthenticated
 - **Query Parameters**:
   - `enrollment` (optional): Filter by enrollment ID
@@ -696,8 +935,10 @@ List all invoices.
   - `category` (optional): Filter by category
   - `semester` (optional): Filter by semester index
 
-#### POST /api/invoices/
+#### POST /api/v1/invoices/
+
 Create a new invoice.
+
 - **Permissions**: IsAuthenticated
 - **Request Body**:
   ```json
@@ -710,21 +951,29 @@ Create a new invoice.
   }
   ```
 
-#### GET /api/invoices/{id}/
+#### GET /api/v1/invoices/{id}/
+
 Retrieve a specific invoice.
+
 - **Permissions**: IsAuthenticated
 
-#### PUT /api/invoices/{id}/
+#### PUT /api/v1/invoices/{id}/
+
 Update an invoice.
+
 - **Permissions**: IsAuthenticated
 - **Note**: amount_paid and status are auto-calculated
 
-#### DELETE /api/invoices/{id}/
+#### DELETE /api/v1/invoices/{id}/
+
 Delete an invoice.
+
 - **Permissions**: IsAuthenticated
 
-#### POST /api/invoices/generate_semester_invoices/
+#### POST /api/v1/invoices/generate_semester_invoices/
+
 Generate invoices for a semester for multiple enrollments.
+
 - **Permissions**: IsAuthenticated
 - **Request Body**:
   ```json
@@ -743,14 +992,18 @@ Generate invoices for a semester for multiple enrollments.
   }
   ```
 
-#### GET /api/payments/
+#### GET /api/v1/payments/
+
 List all payments.
+
 - **Permissions**: IsAuthenticated
 - **Query Parameters**:
   - `invoice` (optional): Filter by invoice ID
 
-#### POST /api/payments/
+#### POST /api/v1/payments/
+
 Process a payment.
+
 - **Permissions**: IsAuthenticated
 - **Request Body**:
   ```json
@@ -782,20 +1035,28 @@ Process a payment.
   }
   ```
 
-#### GET /api/payments/{id}/
+#### GET /api/v1/payments/{id}/
+
 Retrieve a specific payment.
+
 - **Permissions**: IsAuthenticated
 
-#### PUT /api/payments/{id}/
+#### PUT /api/v1/payments/{id}/
+
 Update a payment.
+
 - **Permissions**: IsAuthenticated
 
-#### DELETE /api/payments/{id}/
+#### DELETE /api/v1/payments/{id}/
+
 Delete a payment.
+
 - **Permissions**: IsAuthenticated
 
-#### GET /api/payments/overdue/
+#### GET /api/v1/payments/overdue/
+
 Get all overdue invoices (UNPAID/PARTIAL with due_date < today).
+
 - **Permissions**: IsAuthenticated
 - **Response**: List of overdue invoices
 
@@ -804,6 +1065,7 @@ Get all overdue invoices (UNPAID/PARTIAL with due_date < today).
 ## 9. Exam System
 
 ### Exam Model
+
 - `id` (string): Exam ID
 - `intake` (object): Intake object
 - `subject` (object): Subject object
@@ -811,6 +1073,7 @@ Get all overdue invoices (UNPAID/PARTIAL with due_date < today).
 - `status` (string): Status (PLANNED, PAPER_SET, APPROVED, COMPLETED)
 
 ### QuestionPaper Model
+
 - `id` (string): Question paper ID
 - `exam` (object): Exam object
 - `submitted_by` (object): User who submitted
@@ -818,6 +1081,7 @@ Get all overdue invoices (UNPAID/PARTIAL with due_date < today).
 - `file_url` (string): URL to question paper file
 
 ### Result Model
+
 - `id` (string): Result ID
 - `enrollment` (object): Enrollment object
 - `subject` (object): Subject object
@@ -828,16 +1092,20 @@ Get all overdue invoices (UNPAID/PARTIAL with due_date < today).
 
 ### Endpoints
 
-#### GET /api/exams/
+#### GET /api/v1/exams/
+
 List all exams.
+
 - **Permissions**: IsAuthenticated
 - **Query Parameters**:
   - `intake` (optional): Filter by intake ID
   - `subject` (optional): Filter by subject ID
   - `status` (optional): Filter by status
 
-#### POST /api/exams/
+#### POST /api/v1/exams/
+
 Create a new exam.
+
 - **Permissions**: IsAuthenticated
 - **Request Body**:
   ```json
@@ -849,20 +1117,28 @@ Create a new exam.
   }
   ```
 
-#### GET /api/exams/{id}/
+#### GET /api/v1/exams/{id}/
+
 Retrieve a specific exam.
+
 - **Permissions**: IsAuthenticated
 
-#### PUT /api/exams/{id}/
+#### PUT /api/v1/exams/{id}/
+
 Update an exam.
+
 - **Permissions**: IsAuthenticated
 
-#### DELETE /api/exams/{id}/
+#### DELETE /api/v1/exams/{id}/
+
 Delete an exam.
+
 - **Permissions**: IsAuthenticated
 
-#### POST /api/exams/{id}/set_paper/
+#### POST /api/v1/exams/{id}/set_paper/
+
 Mark exam as having question paper set.
+
 - **Permissions**: IsAuthenticated
 - **Checks**: Exam status must be PLANNED
 - **Response**:
@@ -872,8 +1148,10 @@ Mark exam as having question paper set.
   }
   ```
 
-#### POST /api/exams/{id}/approve_paper/
+#### POST /api/v1/exams/{id}/approve_paper/
+
 Approve question paper for exam.
+
 - **Permissions**: IsAuthenticated
 - **Checks**: Exam status must be PAPER_SET
 - **Response**:
@@ -883,15 +1161,19 @@ Approve question paper for exam.
   }
   ```
 
-#### GET /api/question-papers/
+#### GET /api/v1/question-papers/
+
 List all question papers.
+
 - **Permissions**: IsAuthenticated
 - **Query Parameters**:
   - `exam` (optional): Filter by exam ID
   - `status` (optional): Filter by status
 
-#### POST /api/question-papers/
+#### POST /api/v1/question-papers/
+
 Create a new question paper.
+
 - **Permissions**: IsAuthenticated
 - **Request Body**:
   ```json
@@ -902,20 +1184,28 @@ Create a new question paper.
   }
   ```
 
-#### GET /api/question-papers/{id}/
+#### GET /api/v1/question-papers/{id}/
+
 Retrieve a specific question paper.
+
 - **Permissions**: IsAuthenticated
 
-#### PUT /api/question-papers/{id}/
+#### PUT /api/v1/question-papers/{id}/
+
 Update a question paper.
+
 - **Permissions**: IsAuthenticated
 
-#### DELETE /api/question-papers/{id}/
+#### DELETE /api/v1/question-papers/{id}/
+
 Delete a question paper.
+
 - **Permissions**: IsAuthenticated
 
-#### POST /api/question-papers/{id}/review/
+#### POST /api/v1/question-papers/{id}/review/
+
 Review question paper (approve or reject).
+
 - **Permissions**: IsAuthenticated
 - **Request Body**:
   ```json
@@ -932,16 +1222,20 @@ Review question paper (approve or reject).
   }
   ```
 
-#### GET /api/results/
+#### GET /api/v1/results/
+
 List all results.
+
 - **Permissions**: IsAuthenticated
 - **Query Parameters**:
   - `enrollment` (optional): Filter by enrollment ID
   - `subject` (optional): Filter by subject ID
   - `status` (optional): Filter by status
 
-#### POST /api/results/
+#### POST /api/v1/results/
+
 Create a new result.
+
 - **Permissions**: IsAuthenticated
 - **Request Body**:
   ```json
@@ -953,20 +1247,28 @@ Create a new result.
   }
   ```
 
-#### GET /api/results/{id}/
+#### GET /api/v1/results/{id}/
+
 Retrieve a specific result.
+
 - **Permissions**: IsAuthenticated
 
-#### PUT /api/results/{id}/
+#### PUT /api/v1/results/{id}/
+
 Update a result.
+
 - **Permissions**: IsAuthenticated
 
-#### DELETE /api/results/{id}/
+#### DELETE /api/v1/results/{id}/
+
 Delete a result.
+
 - **Permissions**: IsAuthenticated
 
-#### POST /api/results/{id}/release/
+#### POST /api/v1/results/{id}/release/
+
 Release result after finance check.
+
 - **Permissions**: IsAuthenticated
 - **Checks**:
   - Result status must be GENERATED
@@ -988,8 +1290,10 @@ Release result after finance check.
   }
   ```
 
-#### GET /api/results/withheld/
+#### GET /api/v1/results/withheld/
+
 Get all withheld results.
+
 - **Permissions**: IsAuthenticated
 - **Response**: List of withheld results
 
@@ -998,6 +1302,7 @@ Get all withheld results.
 ## 10. Notification System
 
 ### Notification Model
+
 - `id` (string): Notification ID
 - `user` (object): User object
 - `title` (string): Notification title
@@ -1007,12 +1312,16 @@ Get all withheld results.
 
 ### Endpoints
 
-#### GET /api/notifications/
+#### GET /api/v1/notifications/
+
 List current user's notifications.
+
 - **Permissions**: IsAuthenticated
 
-#### POST /api/notifications/
+#### POST /api/v1/notifications/
+
 Create a new notification.
+
 - **Permissions**: IsAuthenticated
 - **Request Body**:
   ```json
@@ -1023,20 +1332,28 @@ Create a new notification.
   }
   ```
 
-#### GET /api/notifications/{id}/
+#### GET /api/v1/notifications/{id}/
+
 Retrieve a specific notification.
+
 - **Permissions**: IsAuthenticated
 
-#### PUT /api/notifications/{id}/
+#### PUT /api/v1/notifications/{id}/
+
 Update a notification.
+
 - **Permissions**: IsAuthenticated
 
-#### DELETE /api/notifications/{id}/
+#### DELETE /api/v1/notifications/{id}/
+
 Delete a notification.
+
 - **Permissions**: IsAuthenticated
 
-#### PATCH /api/notifications/{id}/mark_as_read/
+#### PATCH /api/v1/notifications/{id}/mark_as_read/
+
 Mark notification as read.
+
 - **Permissions**: IsAuthenticated
 - **Response**:
   ```json
@@ -1045,8 +1362,10 @@ Mark notification as read.
   }
   ```
 
-#### PATCH /api/notifications/mark_all_as_read/
+#### PATCH /api/v1/notifications/mark_all_as_read/
+
 Mark all user notifications as read.
+
 - **Permissions**: IsAuthenticated
 - **Response**:
   ```json
@@ -1055,8 +1374,10 @@ Mark all user notifications as read.
   }
   ```
 
-#### GET /api/notifications/unread_count/
+#### GET /api/v1/notifications/unread_count/
+
 Get count of unread notifications for current user.
+
 - **Permissions**: IsAuthenticated
 - **Response**:
   ```json
@@ -1065,8 +1386,10 @@ Get count of unread notifications for current user.
   }
   ```
 
-#### POST /api/notifications/send_exam_reminder/
+#### POST /api/v1/notifications/send_exam_reminder/
+
 Trigger exam reminder notifications.
+
 - **Permissions**: IsAuthenticated
 - **Request Body** (optional):
   ```json
@@ -1082,8 +1405,10 @@ Trigger exam reminder notifications.
   }
   ```
 
-#### POST /api/notifications/send_overdue_notifications/
+#### POST /api/v1/notifications/send_overdue_notifications/
+
 Trigger overdue payment notifications to finance/admin.
+
 - **Permissions**: IsAuthenticated
 - **Response**:
   ```json
@@ -1098,6 +1423,7 @@ Trigger overdue payment notifications to finance/admin.
 ## 11. HR System
 
 ### Staff Model
+
 - `id` (string): Staff ID
 - `user` (object): User object
 - `employee_id` (string): Unique employee ID
@@ -1107,6 +1433,7 @@ Trigger overdue payment notifications to finance/admin.
 - `is_active` (boolean): Active status
 
 ### Training Model
+
 - `id` (string): Training ID
 - `staff` (object): Staff object
 - `title` (string): Training title
@@ -1117,12 +1444,16 @@ Trigger overdue payment notifications to finance/admin.
 
 ### Endpoints
 
-#### GET /api/staff/
+#### GET /api/v1/staff/
+
 List all staff members.
+
 - **Permissions**: IsAuthenticated
 
-#### POST /api/staff/
+#### POST /api/v1/staff/
+
 Create a new staff member.
+
 - **Permissions**: IsAuthenticated
 - **Request Body**:
   ```json
@@ -1136,24 +1467,34 @@ Create a new staff member.
   }
   ```
 
-#### GET /api/staff/{id}/
+#### GET /api/v1/staff/{id}/
+
 Retrieve a specific staff member.
+
 - **Permissions**: IsAuthenticated
 
-#### PUT /api/staff/{id}/
+#### PUT /api/v1/staff/{id}/
+
 Update a staff member.
+
 - **Permissions**: IsAuthenticated
 
-#### DELETE /api/staff/{id}/
+#### DELETE /api/v1/staff/{id}/
+
 Delete a staff member.
+
 - **Permissions**: IsAuthenticated
 
-#### GET /api/trainings/
+#### GET /api/v1/trainings/
+
 List all trainings.
+
 - **Permissions**: IsAuthenticated
 
-#### POST /api/trainings/
+#### POST /api/v1/trainings/
+
 Create a new training.
+
 - **Permissions**: IsAuthenticated
 - **Request Body**:
   ```json
@@ -1167,16 +1508,22 @@ Create a new training.
   }
   ```
 
-#### GET /api/trainings/{id}/
+#### GET /api/v1/trainings/{id}/
+
 Retrieve a specific training.
+
 - **Permissions**: IsAuthenticated
 
-#### PUT /api/trainings/{id}/
+#### PUT /api/v1/trainings/{id}/
+
 Update a training.
+
 - **Permissions**: IsAuthenticated
 
-#### DELETE /api/trainings/{id}/
+#### DELETE /api/v1/trainings/{id}/
+
 Delete a training.
+
 - **Permissions**: IsAuthenticated
 
 ---
@@ -1184,6 +1531,7 @@ Delete a training.
 ## 12. Audit System
 
 ### AuditLog Model
+
 - `id` (string): Audit log ID
 - `user` (object): User who performed action (nullable)
 - `action` (string): Action (CREATE, UPDATE, DELETE, etc.)
@@ -1197,8 +1545,10 @@ Delete a training.
 
 ### Endpoints
 
-#### GET /api/audit-logs/
+#### GET /api/v1/audit-logs/
+
 List all audit logs.
+
 - **Permissions**: IsAuthenticated
 - **Query Parameters**:
   - `user` (optional): Filter by user ID
@@ -1207,8 +1557,10 @@ List all audit logs.
   - `start_date` (optional): Filter by start date
   - `end_date` (optional): Filter by end date
 
-#### GET /api/audit-logs/{id}/
+#### GET /api/v1/audit-logs/{id}/
+
 Retrieve a specific audit log.
+
 - **Permissions**: IsAuthenticated
 
 ---
@@ -1239,36 +1591,43 @@ All error responses follow this format:
 ### Complete Student Enrollment Flow
 
 1. **Create Intake** (if not exists)
+
    ```
    POST /api/intakes/
    ```
 
 2. **Create Student**
+
    ```
    POST /api/students/
    ```
 
 3. **Create Enrollment**
+
    ```
    POST /api/enrollments/
    ```
 
 4. **Generate First Invoice**
+
    ```
    POST /api/invoices/
    ```
 
 5. **Process Payment**
+
    ```
    POST /api/payments/
    ```
 
 6. **Activate Enrollment** (automatic if semester 1 tuition paid)
+
    ```
    POST /api/enrollments/{id}/activate/
    ```
 
 7. **Complete SOP Checklist**
+
    ```
    PATCH /api/sop-checklists/{id}/update_checklist/
    ```
@@ -1281,31 +1640,37 @@ All error responses follow this format:
 ### Exam & Result Flow
 
 1. **Create Exam**
+
    ```
    POST /api/exams/
    ```
 
 2. **Set Question Paper**
+
    ```
    POST /api/exams/{id}/set_paper/
    ```
 
 3. **Submit Question Paper**
+
    ```
    POST /api/question-papers/
    ```
 
 4. **Review Question Paper**
+
    ```
    POST /api/question-papers/{id}/review/
    ```
 
 5. **Conduct Exam**
+
    ```
    PUT /api/exams/{id}/ (status: COMPLETED)
    ```
 
 6. **Generate Results**
+
    ```
    POST /api/results/
    ```
@@ -1320,6 +1685,7 @@ All error responses follow this format:
 ## Rate Limiting
 
 The API implements rate limiting to prevent abuse:
+
 - 100 requests per minute for authenticated users
 - 10 requests per minute for unauthenticated users
 
@@ -1332,6 +1698,7 @@ GET /api/students/?page=2&page_size=50
 ```
 
 Response includes pagination metadata:
+
 ```json
 {
   "count": 100,
@@ -1377,4 +1744,4 @@ For issues or questions, contact the system administrator or refer to the projec
 
 ---
 
-*Last updated: April 2026*
+_Last updated: April 2026_

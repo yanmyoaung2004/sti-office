@@ -157,7 +157,7 @@ def main():
         # Create users
         users_count = create_users()
         
-        print(f"\nSeeding completed:")
+        print("\nSeeding completed:")
         print(f"- {departments_count} departments created")
         print(f"- {permissions_count} role permissions created")
         print(f"- {users_count} users created")
