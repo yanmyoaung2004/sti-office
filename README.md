@@ -575,7 +575,7 @@ For issues, questions, or contributions:
 
 ## 📞 Contact
 
-**Project Maintainer**: Yan Myo Aung
+**Project Maintainer**: Yan Myo Aung  
 **Email**: ymyo44277@gmail.com  
 **Website**: https://www.linkedin.com/in/yan-myo-aung-897a0638b/
 

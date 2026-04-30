@@ -1,12 +1,13 @@
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from django.contrib.auth import authenticate
-from rest_framework_simplejwt.tokens import RefreshToken
+# from django.contrib.auth import authenticate
+from rest_framework_simplejwt.tokens import RefreshToken, AccessToken
+from rest_framework_simplejwt.exceptions import TokenError, InvalidToken
 from .models import User, Department, RolePermission
 from .serializers import (
     UserSerializer, DepartmentSerializer, RolePermissionSerializer,
-    LoginSerializer, UserRegistrationSerializer, TokenResponseSerializer
+    LoginSerializer, UserRegistrationSerializer
 )
 
 
@@ -72,7 +73,45 @@ class UserViewSet(viewsets.ModelViewSet):
                 "message": "Registration failed",
                 "data": serializer.errors
             }, status=status.HTTP_400_BAD_REQUEST)
+    
+    @action(detail=False, methods=['post'], permission_classes=[permissions.AllowAny])
+    def verify(self, request):
+        """
+        Verifies an access token and returns the associated user data.
+        """
+        token = request.data.get('token')
+        if not token:
+            return Response(
+                {"error": "Token is required"}, 
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
+        try:
+            # This will automatically check expiration and signature
+            valid_data = AccessToken(token)
+            user_id = valid_data['user_id']
+            
+            user = User.objects.get(id=user_id)
+            
+            return Response({
+                "status": "success",
+                "valid": True,
+                "user": UserSerializer(user).data
+            }, status=status.HTTP_200_OK)
+
+        except (TokenError, InvalidToken):
+            return Response({
+                "status": "fail",
+                "valid": False,
+                "message": "Token is invalid or expired"
+            }, status=status.HTTP_401_UNAUTHORIZED)
+        except User.DoesNotExist:
+            return Response({
+                "status": "fail",
+                "valid": False,
+                "message": "User associated with this token no longer exists"
+            }, status=status.HTTP_404_NOT_FOUND)
+ 
     @action(detail=False, methods=['post'], permission_classes=[permissions.AllowAny])
     def refresh(self, request):
         refresh_token = request.data.get('refresh')

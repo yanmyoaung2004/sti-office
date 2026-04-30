@@ -30,12 +30,23 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.CreateModel(
+            name='Role',
+            fields=[
+                ('id', models.CharField(editable=False, max_length=20, primary_key=True, serialize=False, unique=True)),
+                ('created_at', models.DateTimeField(default=django.utils.timezone.now)),
+                ('updated_at', models.DateTimeField(auto_now=True)),
+                ('name', models.CharField(max_length=50, unique=True)),
+                ('slug', models.SlugField(unique=True)),
+            ],
+            options={'verbose_name': 'Role', 'verbose_name_plural': 'Roles'},
+        ),
+        migrations.CreateModel(
             name='RolePermission',
             fields=[
                 ('id', models.CharField(editable=False, max_length=20, primary_key=True, serialize=False, unique=True)),
                 ('created_at', models.DateTimeField(default=django.utils.timezone.now)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('role', models.CharField(choices=[('admin', 'Admin'), ('staff', 'Staff')], max_length=20)),
+                ('role', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='users.role')),
                 ('module', models.CharField(max_length=50)),
                 ('action', models.CharField(max_length=20)),
             ],
@@ -61,7 +72,7 @@ class Migration(migrations.Migration):
                 ('created_at', models.DateTimeField(default=django.utils.timezone.now)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
                 ('email', models.EmailField(max_length=254, unique=True)),
-                ('role', models.CharField(choices=[('admin', 'Admin'), ('staff', 'Staff')], max_length=20)),
+                ('role', models.ForeignKey(null=True, on_delete=django.db.models.deletion.PROTECT, to='users.role')),
                 ('department', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='users.department')),
                 ('groups', models.ManyToManyField(blank=True, help_text='The groups this user belongs to.', related_name='custom_user_set', to='auth.group', verbose_name='groups')),
                 ('user_permissions', models.ManyToManyField(blank=True, help_text='Specific permissions for this user.', related_name='custom_user_permissions_set', to='auth.permission', verbose_name='user permissions')),

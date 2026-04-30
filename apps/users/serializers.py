@@ -1,17 +1,7 @@
 from rest_framework import serializers
 from django.contrib.auth import authenticate
-from .models import User, Department, RolePermission
+from .models import User, Department, RolePermission, Role
 import re
-
-
-class UserSerializer(serializers.ModelSerializer):
-    """
-    Serializer for user model.
-    """
-    class Meta:
-        model = User
-        fields = ('id', 'username', 'email', 'first_name', 'last_name', 'role', 'department', 'is_active', 'date_joined')
-        read_only_fields = ('id', 'date_joined')
 
 
 class DepartmentSerializer(serializers.ModelSerializer):
@@ -22,6 +12,29 @@ class DepartmentSerializer(serializers.ModelSerializer):
         model = Department
         fields = ('id', 'name', 'created_at', 'updated_at')
 
+class RoleSerializer(serializers.ModelSerializer):
+    """
+    Serializer for role model.
+    """
+    class Meta:
+        model = Role
+        fields = ('id', 'name', 'slug', 'created_at', 'updated_at')
+
+class UserSerializer(serializers.ModelSerializer):
+    """
+    Serializer for user model.
+    """
+    department = DepartmentSerializer(read_only=True)
+    role = RoleSerializer(read_only=True)
+
+    class Meta:
+        model = User
+        fields = (
+            'id', 'username', 'email', 'first_name', 
+            'last_name', 'role', 'department', 
+            'is_active', 'date_joined'
+        )
+        read_only_fields = ('id', 'date_joined')
 
 class RolePermissionSerializer(serializers.ModelSerializer):
     """
@@ -41,7 +54,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ('username', 'email', 'password', 'password_confirm', 'first_name', 'last_name', 'role')
+        fields = ('username', 'email', 'password', 'password_confirm', 'first_name', 'last_name', 'role', 'department')
         extra_kwargs = {
             'email': {'required': True},
             'username': {'required': True},

@@ -14,6 +14,14 @@ class Department(BaseIDModel):
         verbose_name = "Department"
         verbose_name_plural = "Departments"
 
+class Role(BaseIDModel):
+    name = models.CharField(max_length=50, unique=True)
+    slug = models.SlugField(max_length=50, unique=True)
+
+    class Meta:
+        verbose_name = "Role"
+        verbose_name_plural = "Roles"
+
 
 class RolePermission(BaseIDModel):
     role = models.CharField(max_length=20, choices=USER_ROLES)
@@ -31,7 +39,7 @@ class RolePermission(BaseIDModel):
 
 class User(AbstractUser, BaseIDModel):
     email = models.EmailField(unique=True)
-    role = models.CharField(max_length=20, choices=USER_ROLES)
+    role = models.ForeignKey(Role, on_delete=models.PROTECT, null=True, related_name='users')
     department = models.ForeignKey(Department, on_delete=models.PROTECT, null=True, blank=True)
 
     # Override username field to use email

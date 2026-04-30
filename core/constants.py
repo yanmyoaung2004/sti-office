@@ -8,11 +8,11 @@ USER_ROLES = [
 
 # Department Names
 DEPARTMENT_NAMES = [
-    ('admin', 'Admin'),
-    ('hr', 'HR'),
-    ('finance', 'Finance'),
-    ('exam', 'Exam'),
-    ('planning', 'Planning'),
+    ('ADMIN', 'Admin'),
+    ('HR', 'HR'),
+    ('FINANCE', 'Finance'),
+    ('EXAM', 'Exam'),
+    ('PLANNING', 'Planning'),
 ]
 
 # Enquiry Status
